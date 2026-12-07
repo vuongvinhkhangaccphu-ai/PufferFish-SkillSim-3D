@@ -1,34 +1,60 @@
 # PufferFish SkillSim 3D
 
-Công cụ desktop **100% Offline & Miễn phí** để thiết kế, mô phỏng 3D và kiểm thử trực quan kỹ năng Boss / Particle / Hitbox cho hệ sinh thái Minecraft (**MythicMobs**, **ModelEngine MEG3/MEG4**, **ItemsAdder**, **Nexo / Oraxen**, **BetterModel**, **Datapack**).
+App desktop dùng để dựng, xem trước 3D và canh timing kỹ năng boss Minecraft (MythicMobs, ModelEngine, BetterModel, ItemsAdder, Nexo, Datapack) theo chuẩn 20 TPS — đỡ cảnh vừa gõ YAML vừa reload server test mù.
 
-## Kiến trúc công nghệ
-- **Desktop & Lõi xử lý:** Rust + Tauri v2 (đóng gói file cài đặt Windows `.exe` NSIS nhẹ)
-- **Giao diện:** React + TypeScript + Vite + Tailwind CSS (phong cách **Studio Slate**, Tiếng Việt mặc định)
-- **Viewport 3D & Mô phỏng 20 TPS:** Three.js thuần chạy ngoài vòng render React
-- **Dự án cục bộ:** Thư mục dự án mở (`project.pfsim.json` + `skills/*.json`) thân thiện với Git
+Chạy offline hoàn toàn, lưu dự án dạng thư mục mở (`project.pfsim.json` + `skills/*.json`) để tiện quản lý bằng Git.
 
-## Hướng dẫn chạy phát triển & đóng gói trên Windows
+## Đang làm được gì
 
-### Yêu cầu môi trường (Windows)
-1. **Node.js** (LTS 20+) & `npm`
-2. **Rust** (`rustup`, toolchain MSVC `x86_64-pc-windows-msvc`)
-3. **Visual Studio Build Tools** (Desktop development with C++) & **WebView2** (có sẵn trên Windows 10/11)
+- **Nạp model `.bbmodel` & Vanilla JSON:** kéo thả thẳng file vào khung 3D; đọc được cube, mesh, `box_uv`/`mirror_uv`, texture PNG, cây xương `outliner`, keyframe `linear`/`catmullrom`/`step` (`pre`/`post`) và tập con Molang. Chọn xương để gắn `@ModelPart`.
+- **Mô phỏng 20 TPS:** lưới sân đấu `1×1`, Dummy chuẩn `0.6 × 1.8` (có chế độ di chuyển tuần tra) báo trúng sát thương trực tiếp, sprite hạt pixel kiểu Minecraft, projectile có trọng lực và âm thanh WebAudio để nghe nhịp.
+- **Chỉnh trực quan:** thêm nhanh hiệu ứng từ bộ preset, kéo trượt & co giãn 2 đầu clip trên Timeline (có zoom, `Ctrl+Z`/`Ctrl+Y`), bấm `W`/`E` để kéo vị trí hoặc xoay góc trực tiếp trong 3D.
+- **Live YAML & Pack Explorer:** vừa kéo chỉnh vừa xem mã MythicMobs 5.x / 4.x / `.mcfunction` cập nhật ngay ở cột phải, dán nhanh YAML có sẵn để xem lại, hoặc quét cả thư mục pack (`ModelEngine/blueprints`, `MythicMobs/Skills`, `ItemsAdder`, `Nexo`).
+- **MCP Server (`pfsim-mcp`):** chạy qua stdio JSON-RPC nối vào bridge nội bộ `127.0.0.1:47291` để AI agent đọc xương model, sửa clip, chạy test va chạm Dummy và xuất YAML trực tiếp. Xem thêm ở [docs/MCP_GUIDE.md](docs/MCP_GUIDE.md).
 
-### Cài đặt & Chạy thử (PowerShell / CMD trên Windows)
+## Phím tắt hay dùng
+
+| Phím | Tác dụng |
+| --- | --- |
+| `Space` | Phát / Dừng Timeline |
+| `←` / `→` | Lùi / Tiến 1 tick (50ms) |
+| `W` / `E` | Chuyển Gizmo 3D giữa Di chuyển và Xoay |
+| `Ctrl+Z` / `Ctrl+Y` | Hoàn tác / Làm lại |
+| `Ctrl+D` / `Del` | Nhân bản / Xóa clip đang chọn |
+| `Ctrl+Cuộn chuột` | Phóng to / Thu nhỏ Timeline |
+
+## Cấu trúc repo
+
+```text
+crates/
+  pfsim-ir/       # Định nghĩa dự án, skill IR, .pfsim và bộ test va chạm 20 TPS
+  pfsim-molang/   # Parser & evaluator Molang (góc tính theo độ)
+  pfsim-model/    # Quét thư mục pack & đọc model phía Rust
+  pfsim-mythic/   # Parser AST chịu lỗi & bộ xuất YAML / Datapack
+  pfsim-mcp/      # Binary MCP server (stdio) cho AI client
+src-tauri/        # Vỏ desktop Tauri v2, lệnh IPC và bridge nội bộ 127.0.0.1:47291
+src/              # Giao diện React/TS và engine Three.js thuần (src/engine/)
+schemas/          # Bảng ánh xạ alias MythicMobs & preset animation dạng JSON
+```
+
+## Chạy và build trên Windows
+
+Cần cài sẵn Node.js 20+, Rust (MSVC toolchain) và Visual Studio C++ Build Tools.
+
 ```powershell
-cd D:\PufferFish-SkillSim-3D
+# Cài gói frontend
 npm install
+
+# Chạy dev
 npm run tauri dev
-```
 
-### Đóng gói file cài đặt Windows `.exe` (NSIS)
-```powershell
-npm run tauri build
-```
-File cài đặt `.exe` sẽ xuất tại `target/release/bundle/nsis/`.
-
-### Chạy kiểm thử các crate lõi Rust
-```powershell
+# Kiểm tra TypeScript và test Rust
+npm run typecheck
 cargo test --workspace
+
+# Build bộ cài Windows (.exe NSIS -> target/release/bundle/nsis/)
+npm run tauri build
+
+# Build riêng MCP server (-> target/release/pfsim-mcp.exe)
+cargo build --release -p pfsim-mcp
 ```
