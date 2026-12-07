@@ -1,0 +1,17 @@
+[package]
+name = "pfsim-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "MCP Server (stdio JSON-RPC 2.0) cho PufferFish SkillSim 3D — giúp AI đọc, thiết kế, mô phỏng va chạm và xuất kỹ năng Minecraft trực tiếp"
+
+[[bin]]
+name = "pfsim-mcp"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+pfsim-ir = { path = "../pfsim-ir" }
+pfsim-model = { path = "../pfsim-model" }
+pfsim-mythic = { path = "../pfsim-mythic" }

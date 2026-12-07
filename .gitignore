@@ -1,0 +1,70 @@
+# ==========================================
+# Node.js / Vite / TypeScript
+# ==========================================
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================================
+# Rust / Cargo / Tauri v2
+# ==========================================
+target/
+src-tauri/target/
+src-tauri/gen/schemas/
+**/*.rs.bk
+*.pdb
+
+# Gói cài đặt & binary sinh ra khi build
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.nsis
+
+# ==========================================
+# Bí mật, biến môi trường & chứng chỉ ký app
+# ==========================================
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+*.sig
+
+# ==========================================
+# Dữ liệu thử nghiệm cục bộ / Log / Cache
+# ==========================================
+*.log
+.cache/
+tmp/
+temp/
+local-packs/
+
+# ==========================================
+# IDE & Hệ điều hành (Windows / macOS / Linux)
+# ==========================================
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini

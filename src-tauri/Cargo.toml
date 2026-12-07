@@ -1,0 +1,24 @@
+[package]
+name = "pufferfish-skillsim-3d"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "PufferFish SkillSim 3D - Desktop App"
+
+[lib]
+name = "pufferfish_skillsim_3d_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.2", features = [] }
+tauri-plugin-dialog = "2.2"
+tauri-plugin-fs = "2.2"
+serde.workspace = true
+serde_json.workspace = true
+pfsim-ir = { path = "../crates/pfsim-ir" }
+pfsim-molang = { path = "../crates/pfsim-molang" }
+pfsim-model = { path = "../crates/pfsim-model" }
+pfsim-mythic = { path = "../crates/pfsim-mythic" }

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "description": "Bảng ánh xạ alias và tham số MythicMobs (4.14 -> 5.7+), có thể mở rộng không cần biên dịch lại ứng dụng",
+  "mechanics": {
+    "particles": {
+      "aliases": ["p", "particle", "effect:particles"],
+      "params": {
+        "particle": ["p", "type"],
+        "amount": ["a", "count"],
+        "color": ["c", "colour"],
+        "size": ["s", "scale"],
+        "speed": ["sp"]
+      }
+    },
+    "particlering": {
+      "aliases": ["e:pr", "effect:particlering"],
+      "params": {
+        "particle": ["p"],
+        "radius": ["r"],
+        "points": ["pts", "a"],
+        "color": ["c"]
+      }
+    },
+    "damage": {
+      "aliases": ["d"],
+      "params": {
+        "amount": ["a", "damage"],
+        "ignoreArmor": ["ia"],
+        "preventKnockback": ["pkb"]
+      }
+    },
+    "projectile": {
+      "aliases": ["missile"],
+      "params": {
+        "velocity": ["v", "speed"],
+        "gravity": ["g"],
+        "hitRadius": ["hr", "hR"],
+        "maxDuration": ["md"]
+      }
+    },
+    "state": {
+      "aliases": ["modelstate", "bmstate", "iaplayanim", "nexoanim"],
+      "params": {
+        "state": ["s", "a", "anim"],
+        "speed": ["sp"],
+        "lerpin": ["li"],
+        "lerpout": ["lo"]
+      }
+    }
+  }
+}

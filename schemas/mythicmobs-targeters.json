@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "targeters": {
+    "@Self": { "aliases": ["@Caster"], "kind": "self-origin" },
+    "@Forward": { "aliases": ["@F"], "kind": "forward" },
+    "@Origin": { "aliases": ["@O"], "kind": "origin" },
+    "@Target": { "aliases": ["@T"], "kind": "target" },
+    "@Ring": { "aliases": ["@R"], "kind": "ring" },
+    "@PIR": { "aliases": ["@PlayersInRadius"], "kind": "players-in-radius" },
+    "@ModelPart": { "aliases": ["@MEGPart", "@Bone"], "kind": "model-part" }
+  }
+}

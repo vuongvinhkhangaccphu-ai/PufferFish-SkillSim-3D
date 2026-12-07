@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "presets": {
+    "model-engine-4": {
+      "label": "ModelEngine 4 (MEG4)",
+      "template": "state{s={{state}};sp={{speed}};li={{lerpIn}};lo={{lerpOut}}} @Self"
+    },
+    "model-engine-3": {
+      "label": "ModelEngine 3 (MEG3)",
+      "template": "state{s={{state}};speed={{speed}};lerpin={{lerpIn}};lerpout={{lerpOut}}} @Self"
+    },
+    "better-model": {
+      "label": "BetterModel",
+      "template": "bmstate{s={{state}};speed={{speed}}} @Self"
+    },
+    "items-adder": {
+      "label": "ItemsAdder",
+      "template": "iaplayanim{a={{state}}} @Self"
+    },
+    "nexo": {
+      "label": "Nexo / Oraxen",
+      "template": "nexoanim{a={{state}};speed={{speed}}} @Self"
+    }
+  }
+}
