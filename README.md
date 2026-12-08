@@ -1,8 +1,29 @@
-# PufferFish SkillSim 3D by khang0811
+<div align="center">
 
-App desktop dùng để dựng, xem trước 3D và canh timing kỹ năng boss Minecraft (MythicMobs, ModelEngine, BetterModel, ItemsAdder, Nexo, Datapack) theo chuẩn 20 TPS — đỡ cảnh vừa gõ YAML vừa reload server test mù.
+<img src="public/logo.png" alt="PufferFish SkillSim 3D" width="120" />
 
-Chạy offline hoàn toàn, lưu dự án dạng thư mục mở (`project.pfsim.json` + `skills/*.json`) để tiện quản lý bằng Git.
+<h1>PufferFish SkillSim 3D by khang0811</h1>
+
+<p>
+  Ứng dụng desktop dựng, xem trước 3D và canh timing kỹ năng boss Minecraft 20 TPS (MythicMobs, ModelEngine, Datapack) — chạy 100% offline trên Windows, lưu dự án dạng thư mục mở để tiện quản lý bằng Git.
+</p>
+
+<p>
+  <a href="https://github.com/vuongvinhkhangaccphu-ai/PufferFish-SkillSim-3D/releases/latest">
+    <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80%20CHO%20WINDOWS%20(.EXE)-4ea96e?style=for-the-badge" alt="Tải về cho Windows (.exe)" />
+  </a>
+</p>
+
+<p>
+  <sub>
+    Phiên bản mới nhất · Windows 10/11 (64-bit) · 100% Offline · Không cần cài Java ·
+    <a href="https://github.com/vuongvinhkhangaccphu-ai/PufferFish-SkillSim-3D/releases">Xem tất cả bản phát hành</a>
+  </sub>
+</p>
+
+</div>
+
+---
 
 ## Đang làm được gì
 
