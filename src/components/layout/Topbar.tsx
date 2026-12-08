@@ -98,9 +98,11 @@ export function Topbar() {
 
       {/* Thương hiệu & tên dự án */}
       <div className="flex items-center gap-2 min-w-0">
-        <div className="w-7 h-7 rounded-lg bg-studio-accent/15 border border-studio-accent/40 flex items-center justify-center shrink-0">
-          <div className="w-3 h-3 rotate-45 bg-studio-accent rounded-[2px]" />
-        </div>
+        <img
+          src="/logo.png"
+          alt="PufferFish SkillSim 3D"
+          className="w-7 h-7 rounded-lg shrink-0 object-cover"
+        />
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-semibold tracking-tight text-studio-text truncate">
             {t("app.title")}

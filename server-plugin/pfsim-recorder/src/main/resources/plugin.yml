@@ -1,0 +1,13 @@
+name: PufferFishRecorder
+version: 0.1.0
+main: dev.pufferfish.recorder.PfsimRecorderPlugin
+api-version: '1.21'
+description: Ghi lai hanh vi ky nang Boss 20 TPS ra tep .pfsim de phat lai trong PufferFish SkillSim 3D.
+commands:
+  pfsim:
+    description: Ghi lai va xuat tep .pfsim tu server test
+    usage: /pfsim <record <ten> [giay] | stop>
+    permission: pfsim.record
+permissions:
+  pfsim.record:
+    default: op

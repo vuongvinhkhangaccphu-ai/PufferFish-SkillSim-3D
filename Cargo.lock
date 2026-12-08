@@ -2217,6 +2217,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pfsim-mcp"
+version = "0.1.0"
+dependencies = [
+ "pfsim-ir",
+ "pfsim-model",
+ "pfsim-mythic",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pfsim-model"
 version = "0.1.0"
 dependencies = [

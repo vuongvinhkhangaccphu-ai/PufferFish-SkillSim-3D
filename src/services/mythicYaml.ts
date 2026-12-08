@@ -683,3 +683,64 @@ function normalizeHexColor(val: string): string {
   if (/^[0-9a-fA-F]{6}$/.test(clean)) return `#${clean}`;
   return "#10b981";
 }
+
+/**
+ * Tách 1 file MythicMobs `.yml` chứa nhiều skill (5–30 skill) thành danh sách SkillDocument độc lập.
+ */
+export function parseMultiSkillYaml(rawYaml: string): SkillDocument[] {
+  const lines = rawYaml.split(/\r?\n/);
+  const blocks: string[] = [];
+  let current: string[] = [];
+
+  for (const line of lines) {
+    // Khóa cấp 0 không thụt lề dạng `SkillName:` đánh dấu 1 skill mới
+    if (/^[A-Za-z0-9_-]+:\s*(#.*)?$/.test(line) && !/^Skills:/i.test(line)) {
+      if (current.length > 0) {
+        blocks.push(current.join("\n"));
+      }
+      current = [line];
+    } else {
+      current.push(line);
+    }
+  }
+  if (current.length > 0) {
+    blocks.push(current.join("\n"));
+  }
+
+  const parsed: SkillDocument[] = [];
+  for (const block of blocks) {
+    const rep = importMythicYamlToSkill(block);
+    if (rep.skill.tracks.length > 0) {
+      parsed.push(rep.skill);
+    }
+  }
+  return parsed;
+}
+
+/**
+ * Xuất gộp toàn bộ danh sách skill của 1 Boss vào 1 file YAML / Datapack duy nhất.
+ */
+export function exportMultiSkillCodeSync(
+  skills: SkillDocument[],
+  target: ExportTarget,
+  preset: AnimationPreset,
+  bundleName = "BossSkills"
+): ExportResult {
+  if (skills.length <= 1) {
+    const first = skills[0];
+    if (!first) {
+      return { target, preset, filename: `${bundleName}.yml`, content: "", warnings: [] };
+    }
+    return generateSkillCodeSync(first, target, preset);
+  }
+
+  const parts = skills.map((sk) => generateSkillCodeSync(sk, target, preset).content);
+  const ext = target === "vanilla-datapack" ? "mcfunction" : "yml";
+  return {
+    target,
+    preset,
+    filename: `${sanitizeId(bundleName)}.${ext}`,
+    content: parts.join("\n\n"),
+    warnings: [],
+  };
+}

@@ -10,7 +10,10 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 import { useStudioStore } from "@/stores/useStudioStore";
-import { generateSkillCodeSync } from "@/services/mythicYaml";
+import {
+  exportMultiSkillCodeSync,
+  generateSkillCodeSync,
+} from "@/services/mythicYaml";
 import type {
   AnimationPreset,
   ExportTarget,
@@ -107,24 +110,32 @@ export function InspectorPanel({ widthPx }: InspectorPanelProps) {
   const setRightTab = useStudioStore((s) => s.setRightTab);
 
   const selection = useStudioStore((s) => s.selection);
+  const skills = useStudioStore((s) => s.skills);
   const activeSkill = useStudioStore((s) => s.activeSkill);
-  const dummy = useStudioStore((s) => s.manifest.dummy);
+  const dummies = useStudioStore((s) => s.dummies);
   const exportTarget = useStudioStore((s) => s.manifest.exportTarget);
   const animPreset = useStudioStore((s) => s.manifest.animationPreset);
   const loadedModel = useStudioStore((s) => s.loadedModel);
 
   const pushHistory = useStudioStore((s) => s.pushHistory);
   const updateClip = useStudioStore((s) => s.updateClip);
-  const updateDummy = useStudioStore((s) => s.updateDummy);
+  const updateDummyById = useStudioStore((s) => s.updateDummyById);
   const duplicateSelectedClip = useStudioStore((s) => s.duplicateSelectedClip);
   const deleteSelectedClip = useStudioStore((s) => s.deleteSelectedClip);
   const setExportConfig = useStudioStore((s) => s.setExportConfig);
   const importSkillFromYaml = useStudioStore((s) => s.importSkillFromYaml);
+  const importMultiSkillFromYaml = useStudioStore((s) => s.importMultiSkillFromYaml);
 
   const [copiedYaml, setCopiedYaml] = useState(false);
+  const [exportAllSkills, setExportAllSkills] = useState(false);
   const [showQuickImport, setShowQuickImport] = useState(false);
   const [yamlDraft, setYamlDraft] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
+
+  const selectedDummy =
+    selection?.kind === "dummy"
+      ? dummies.find((d) => d.id === selection.dummyId) ?? dummies[0]
+      : null;
 
   const selectedClip =
     selection?.kind === "clip"
@@ -134,8 +145,11 @@ export function InspectorPanel({ widthPx }: InspectorPanelProps) {
       : null;
 
   const liveExport = useMemo(
-    () => generateSkillCodeSync(activeSkill, exportTarget, animPreset),
-    [activeSkill, exportTarget, animPreset]
+    () =>
+      exportAllSkills
+        ? exportMultiSkillCodeSync(skills, exportTarget, animPreset, "BossSkills")
+        : generateSkillCodeSync(activeSkill, exportTarget, animPreset),
+    [exportAllSkills, skills, activeSkill, exportTarget, animPreset]
   );
 
   const handleCopyYaml = async () => {
@@ -146,6 +160,12 @@ export function InspectorPanel({ widthPx }: InspectorPanelProps) {
 
   const handleApplyQuickImport = () => {
     setImportError(null);
+    const multiCount = importMultiSkillFromYaml(yamlDraft);
+    if (multiCount > 0) {
+      setShowQuickImport(false);
+      setYamlDraft("");
+      return;
+    }
     const report = importSkillFromYaml(yamlDraft);
     if (report.warnings.length > 0 && report.skill.tracks.length === 0) {
       setImportError(report.warnings[0]);
@@ -191,22 +211,26 @@ export function InspectorPanel({ widthPx }: InspectorPanelProps) {
 
       {rightTab === "inspector" && (
         <div className="flex-1 overflow-y-auto p-3 space-y-4">
-          {selection?.kind === "dummy" && (
+          {selection?.kind === "dummy" && selectedDummy && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-studio-text">
-                  {t("inspector.dummySection")}
+                  {selectedDummy.name} (0.6 × 1.8)
                 </span>
                 <label className="flex items-center gap-1.5 text-[11px] text-studio-muted cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={dummy.enabled}
+                    checked={selectedDummy.enabled}
                     onChange={(e) =>
-                      updateDummy((d) => {
-                        d.enabled = e.target.checked;
-                      }, true)
+                      updateDummyById(
+                        selectedDummy.id,
+                        (d) => {
+                          d.enabled = e.target.checked;
+                        },
+                        true
+                      )
                     }
-                    className="accent-emerald-500"
+                    className="accent-violet-500"
                   />
                   <span>{t("inspector.dummyEnabled")}</span>
                 </label>
@@ -218,56 +242,56 @@ export function InspectorPanel({ widthPx }: InspectorPanelProps) {
               <div className="space-y-3 pt-1">
                 <SliderRow
                   label={t("inspector.posX")}
-                  value={dummy.position[0]}
+                  value={selectedDummy.position[0]}
                   min={-10}
                   max={10}
                   step={0.25}
                   unit="b"
                   onStart={pushHistory}
                   onChange={(val) =>
-                    updateDummy((d) => {
+                    updateDummyById(selectedDummy.id, (d) => {
                       d.position[0] = val;
                     })
                   }
                 />
                 <SliderRow
                   label={t("inspector.posY")}
-                  value={dummy.position[1]}
+                  value={selectedDummy.position[1]}
                   min={0}
                   max={6}
                   step={0.25}
                   unit="b"
                   onStart={pushHistory}
                   onChange={(val) =>
-                    updateDummy((d) => {
+                    updateDummyById(selectedDummy.id, (d) => {
                       d.position[1] = val;
                     })
                   }
                 />
                 <SliderRow
                   label={t("inspector.posZ")}
-                  value={dummy.position[2]}
+                  value={selectedDummy.position[2]}
                   min={-10}
                   max={12}
                   step={0.25}
                   unit="b"
                   onStart={pushHistory}
                   onChange={(val) =>
-                    updateDummy((d) => {
+                    updateDummyById(selectedDummy.id, (d) => {
                       d.position[2] = val;
                     })
                   }
                 />
                 <SliderRow
                   label="Tốc độ Dummy tuần tra"
-                  value={dummy.patrolSpeed ?? 0}
+                  value={selectedDummy.patrolSpeed ?? 0}
                   min={0}
                   max={4}
                   step={0.25}
                   unit=" rad/s"
                   onStart={pushHistory}
                   onChange={(val) =>
-                    updateDummy((d) => {
+                    updateDummyById(selectedDummy.id, (d) => {
                       d.patrolSpeed = val;
                     })
                   }
@@ -973,6 +997,27 @@ export function InspectorPanel({ widthPx }: InspectorPanelProps) {
               <option value="nexo">Nexo / Oraxen</option>
             </select>
           </div>
+
+          {skills.length > 1 && (
+            <div className="grid grid-cols-2 gap-1 bg-slatebg-input border border-studio-border rounded-md p-0.5 shrink-0">
+              <button
+                onClick={() => setExportAllSkills(false)}
+                className={`py-1 rounded text-[10px] font-medium transition-colors ${
+                  !exportAllSkills ? "bg-studio-accent text-white" : "text-studio-muted"
+                }`}
+              >
+                Skill hiện tại
+              </button>
+              <button
+                onClick={() => setExportAllSkills(true)}
+                className={`py-1 rounded text-[10px] font-medium transition-colors ${
+                  exportAllSkills ? "bg-studio-accent text-white" : "text-studio-muted"
+                }`}
+              >
+                Gộp tất cả ({skills.length})
+              </button>
+            </div>
+          )}
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button

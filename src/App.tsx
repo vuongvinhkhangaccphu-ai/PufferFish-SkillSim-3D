@@ -18,6 +18,7 @@ import {
 export default function App() {
   const { t } = useI18n();
   const theme = useStudioStore((s) => s.theme);
+  const accentPreset = useStudioStore((s) => s.accentPreset);
   const language = useStudioStore((s) => s.language);
   const statusMessage = useStudioStore((s) => s.statusMessage);
   const projectDir = useStudioStore((s) => s.projectDir);
@@ -41,8 +42,9 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
+    root.dataset.accent = accentPreset;
     root.lang = language;
-  }, [theme, language]);
+  }, [theme, accentPreset, language]);
 
   useEffect(() => {
     loadInitialWorkspace()

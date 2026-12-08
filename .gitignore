@@ -43,10 +43,13 @@ src-tauri/gen/schemas/
 *.sig
 
 # ==========================================
-# Dữ liệu thử nghiệm cục bộ / Log / Cache
+# Dữ liệu thử nghiệm cục bộ / Log / Cache / Python
 # ==========================================
 *.log
 .cache/
+.pfsim-live/
+__pycache__/
+*.py[cod]
 tmp/
 temp/
 local-packs/

@@ -55,8 +55,11 @@ pub fn sync_live_state(
     hub: State<'_, BridgeHub>,
     snapshot: LiveBridgeSnapshot,
 ) -> Result<(), String> {
-    let mut guard = hub.state.lock().map_err(|e| e.to_string())?;
-    *guard = snapshot;
+    {
+        let mut guard = hub.state.lock().map_err(|e| e.to_string())?;
+        *guard = snapshot;
+    }
+    hub.write_state_file();
     Ok(())
 }
 

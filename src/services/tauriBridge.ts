@@ -198,6 +198,11 @@ export async function pickAndOpenProjectDir(): Promise<LoadedWorkspace | null> {
   return invoke<LoadedWorkspace>("open_project_dir", { dirPath: selected });
 }
 
+export async function openProjectDirByPath(dirPath: string): Promise<LoadedWorkspace | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<LoadedWorkspace>("open_project_dir", { dirPath });
+}
+
 export async function pickAndSaveProjectDir(
   currentDir: string | null,
   manifest: ProjectManifest,

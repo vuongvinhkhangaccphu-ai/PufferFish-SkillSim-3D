@@ -1,5 +1,8 @@
-//! Cầu nối cục bộ Loopback (`127.0.0.1:47291`) cho phép `pfsim-mcp` (AI Agents)
-//! đọc & chỉnh sửa trực tiếp kỹ năng đang mở trong ứng dụng PufferFish SkillSim 3D theo thời gian thực.
+//! Cầu nối cục bộ cho phép AI Agents (`pfsim-mcp` / `pfsim_mcp_bridge.py`)
+//! đọc & chỉnh sửa trực tiếp kỹ năng đang mở trong PufferFish SkillSim 3D theo thời gian thực:
+//! 1. Loopback HTTP (`127.0.0.1:47291`) cho AI chạy trực tiếp trên Windows.
+//! 2. Shared Live Channel (`.pfsim-live/`) cho AI chạy trong WSL2 kết nối trực tiếp tới app Windows
+//!    mà không cần mở tường lửa hay sửa `.wslconfig`.
 
 use pfsim_ir::{
     create_demo_skill, simulate_skill_hits, AnimationPreset, DummyConfig, ExportTarget,
@@ -7,10 +10,13 @@ use pfsim_ir::{
 };
 use pfsim_mythic::export_skill;
 use serde::{Deserialize, Serialize};
+use std::fs;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
 
 pub const DEFAULT_MCP_BRIDGE_PORT: u16 = 47291;
@@ -46,42 +52,192 @@ pub struct BridgeHub {
     pub state: Arc<Mutex<LiveBridgeSnapshot>>,
     pub port: u16,
     pub active: Arc<Mutex<bool>>,
+    pub live_dir: PathBuf,
 }
 
 impl BridgeHub {
     pub fn new(port: u16) -> Self {
+        let live_dir = resolve_live_channel_dir();
+        let _ = fs::create_dir_all(&live_dir);
         Self {
             state: Arc::new(Mutex::new(LiveBridgeSnapshot::default())),
             port,
             active: Arc::new(Mutex::new(false)),
+            live_dir,
         }
     }
 
-    pub fn spawn_listener(&self, app_handle: AppHandle) {
-        let state = Arc::clone(&self.state);
-        let active_flag = Arc::clone(&self.active);
-        let port = self.port;
-
-        thread::spawn(move || {
-            let addr = format!("127.0.0.1:{port}");
-            let listener = match TcpListener::bind(&addr) {
-                Ok(l) => {
-                    if let Ok(mut a) = active_flag.lock() {
-                        *a = true;
-                    }
-                    l
-                }
-                Err(_) => return,
-            };
-
-            for stream in listener.incoming().flatten() {
-                let st = Arc::clone(&state);
-                let ah = app_handle.clone();
-                thread::spawn(move || {
-                    handle_http_connection(stream, st, ah, port);
-                });
+    pub fn write_state_file(&self) {
+        if let Ok(guard) = self.state.lock() {
+            if let Ok(json) = serde_json::to_string_pretty(&*guard) {
+                write_replace(&self.live_dir.join("state.json"), &json);
             }
-        });
+        }
+        let now_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let hb = serde_json::json!({
+            "ok": true,
+            "port": self.port,
+            "updatedAtMs": now_ms
+        })
+        .to_string();
+        write_replace(&self.live_dir.join("heartbeat.json"), &hb);
+    }
+
+    pub fn spawn_listener(&self, app_handle: AppHandle) {
+        // 1. Kênh HTTP Loopback (127.0.0.1:47291)
+        {
+            let state = Arc::clone(&self.state);
+            let active_flag = Arc::clone(&self.active);
+            let port = self.port;
+            let live_dir = self.live_dir.clone();
+            let app_http = app_handle.clone();
+
+            thread::spawn(move || {
+                let addr = format!("127.0.0.1:{port}");
+                let listener = match TcpListener::bind(&addr) {
+                    Ok(l) => {
+                        if let Ok(mut a) = active_flag.lock() {
+                            *a = true;
+                        }
+                        l
+                    }
+                    Err(_) => return,
+                };
+
+                for stream in listener.incoming().flatten() {
+                    let st = Arc::clone(&state);
+                    let ah = app_http.clone();
+                    let ld = live_dir.clone();
+                    thread::spawn(move || {
+                        handle_http_connection(stream, st, ah, port, &ld);
+                    });
+                }
+            });
+        }
+
+        // 2. Kênh Shared Live File Channel (.pfsim-live/) cho WSL2 <-> Windows
+        {
+            let hub = self.clone();
+            let app_file = app_handle;
+            thread::spawn(move || {
+                hub.write_state_file();
+                let mut tick_count = 0u32;
+                loop {
+                    thread::sleep(Duration::from_millis(120));
+                    tick_count = tick_count.wrapping_add(1);
+
+                    // Cập nhật heartbeat định kỳ mỗi ~2 giây
+                    if tick_count % 16 == 0 {
+                        hub.write_state_file();
+                    }
+
+                    let cmd_path = hub.live_dir.join("cmd.json");
+                    if !cmd_path.exists() {
+                        continue;
+                    }
+                    let Ok(raw) = fs::read_to_string(&cmd_path) else {
+                        continue;
+                    };
+                    let _ = fs::remove_file(&cmd_path);
+
+                    if let Ok(cmd) = serde_json::from_str::<FileBridgeCommand>(&raw) {
+                        let ok = process_file_command(&hub, &app_file, &cmd);
+                        let ack = serde_json::json!({
+                            "id": cmd.id,
+                            "ok": ok
+                        })
+                        .to_string();
+                        write_replace(&hub.live_dir.join("ack.json"), &ack);
+                        hub.write_state_file();
+                    }
+                }
+            });
+        }
+    }
+}
+
+fn resolve_live_channel_dir() -> PathBuf {
+    if let Ok(custom) = std::env::var("PFSIM_LIVE_DIR") {
+        if !custom.trim().is_empty() {
+            return PathBuf::from(custom);
+        }
+    }
+    if let Ok(mut cur) = std::env::current_dir() {
+        for _ in 0..4 {
+            if cur.join("package.json").exists() && cur.join("Cargo.toml").exists() {
+                return cur.join(".pfsim-live");
+            }
+            if !cur.pop() {
+                break;
+            }
+        }
+    }
+    std::env::temp_dir().join("pfsim-live")
+}
+
+fn write_replace(target: &Path, content: &str) {
+    let tmp = target.with_extension("tmp");
+    if fs::write(&tmp, content).is_ok() {
+        let _ = fs::remove_file(target);
+        if fs::rename(&tmp, target).is_err() {
+            let _ = fs::write(target, content);
+            let _ = fs::remove_file(&tmp);
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FileBridgeCommand {
+    id: String,
+    action: String,
+    active_skill: Option<SkillDocument>,
+    dummy: Option<DummyConfig>,
+    tick: Option<f32>,
+    playing: Option<bool>,
+}
+
+fn process_file_command(hub: &BridgeHub, app: &AppHandle, cmd: &FileBridgeCommand) -> bool {
+    match cmd.action.as_str() {
+        "patch_skill" => {
+            let Some(skill) = cmd.active_skill.clone() else {
+                return false;
+            };
+            {
+                if let Ok(mut guard) = hub.state.lock() {
+                    guard.active_skill = skill.clone();
+                    if let Some(d) = cmd.dummy.clone() {
+                        guard.manifest.dummy = d;
+                    }
+                }
+            }
+            let _ = app.emit(
+                "mcp-state-patch",
+                McpPatchEvent {
+                    active_skill: skill,
+                    dummy: cmd.dummy.clone(),
+                },
+            );
+            true
+        }
+        "seek" => {
+            let tick = cmd.tick.unwrap_or(0.0);
+            if let Ok(mut guard) = hub.state.lock() {
+                guard.current_tick = tick;
+            }
+            let _ = app.emit(
+                "mcp-seek",
+                McpSeekEvent {
+                    tick,
+                    playing: cmd.playing,
+                },
+            );
+            true
+        }
+        _ => false,
     }
 }
 
@@ -125,6 +281,7 @@ fn handle_http_connection(
     state: Arc<Mutex<LiveBridgeSnapshot>>,
     app: AppHandle,
     port: u16,
+    live_dir: &Path,
 ) {
     let mut raw = Vec::new();
     let mut buf = [0u8; 4096];
@@ -194,6 +351,9 @@ fn handle_http_connection(
                     guard.active_skill = req.active_skill.clone();
                     if let Some(d) = req.dummy.clone() {
                         guard.manifest.dummy = d;
+                    }
+                    if let Ok(json) = serde_json::to_string_pretty(&*guard) {
+                        write_replace(&live_dir.join("state.json"), &json);
                     }
                 }
                 let _ = app.emit(

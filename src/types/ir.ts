@@ -10,16 +10,30 @@ export type AnimationPreset =
   | "items-adder"
   | "nexo";
 
+export type AccentPreset = "purple" | "emerald" | "sky";
+
 export interface DummyConfig {
+  id?: string;
+  name?: string;
   enabled: boolean;
   position: [number, number, number];
   yawDeg: number;
   hitboxWidth: number;
   hitboxHeight: number;
   maxHealth: number;
-  /** Tốc độ tuần tra ngang (rad/s) để test đạn & vùng AoE với mục tiêu di chuyển. */
   patrolSpeed?: number;
   patrolRadius?: number;
+}
+
+export interface DummyEntity extends DummyConfig {
+  id: string;
+  name: string;
+}
+
+export interface RecentProjectEntry {
+  name: string;
+  path: string;
+  openedAt: number;
 }
 
 export interface ProjectManifest {
@@ -31,6 +45,7 @@ export interface ProjectManifest {
   animationPreset: AnimationPreset;
   exportTarget: ExportTarget;
   dummy: DummyConfig;
+  dummies?: DummyEntity[];
   skillFiles: string[];
 }
 
@@ -145,9 +160,7 @@ export interface TrackClip {
   name: string;
   startTick: number;
   durationTicks: number;
-  /** Góc xoay 3 trục [Pitch X, Yaw Y, Roll Z] theo độ (chém chéo, vòng nghiêng, hướng đạn). */
   rotationDeg?: [number, number, number];
-  /** Lặp hiệu ứng định kỳ (`repeat` / `repeatInterval` MythicMobs). */
   repeatCount?: number;
   repeatIntervalTicks?: number;
   targeter: TargeterSpec;
@@ -176,6 +189,7 @@ export interface LoadedWorkspace {
   projectDir: string | null;
   manifest: ProjectManifest;
   activeSkill: SkillDocument;
+  skills?: SkillDocument[];
 }
 
 export interface ExportResult {
@@ -192,4 +206,33 @@ export interface DiscoveredPackAsset {
   sourceKind: "blockbench" | "vanilla-json" | "mythic-yaml";
   path: string;
   animationNames: string[];
+}
+
+/** Định dạng Live Capture `.pfsim` (v2 Replay Mode từ plugin Paper/Spigot). */
+export interface PfsimCaptureTrace {
+  formatVersion: number;
+  tps: number;
+  source: string;
+  skillName: string;
+  frames: PfsimTickFrame[];
+}
+
+export interface PfsimTickFrame {
+  tick: number;
+  particles?: {
+    particleId: string;
+    position: [number, number, number];
+    velocity?: [number, number, number];
+    colorHex?: string;
+    size?: number;
+  }[];
+  hitboxes?: {
+    shape: HitboxShape;
+    origin: [number, number, number];
+    radius: number;
+    hitDummy: boolean;
+    damage: number;
+  }[];
+  sounds?: string[];
+  markers?: string[];
 }

@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import {
   AlertTriangle,
+  Camera,
   Compass,
   Grid3x3,
   Magnet,
   Move,
+  Radio,
   Rotate3d,
   RotateCcw,
   Upload,
+  Video,
+  X,
 } from "lucide-react";
 import { ViewportController } from "@/engine/ViewportController";
 import { useI18n } from "@/i18n/useI18n";
@@ -23,26 +27,37 @@ const SNAP_OPTIONS: SnapIncrement[] = [0, 0.25, 0.5];
 export function Viewport3D() {
   const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const controllerRef = useRef<ViewportController | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
 
+  const activeSkillId = useStudioStore((s) => s.activeSkill.id);
   const currentTick = useStudioStore((s) => s.currentTick);
   const dummyIsHit = useStudioStore((s) => s.dummyIsHit);
   const activeDamage = useStudioStore((s) => s.activeDamageThisTick);
+  const dummyHitsById = useStudioStore((s) => s.dummyHitsById);
   const viewportFps = useStudioStore((s) => s.viewportFps);
   const activeParticleCount = useStudioStore((s) => s.activeParticleCount);
   const gizmoMode = useStudioStore((s) => s.gizmoMode);
   const setGizmoMode = useStudioStore((s) => s.setGizmoMode);
   const snapIncrement = useStudioStore((s) => s.snapIncrement);
   const setSnapIncrement = useStudioStore((s) => s.setSnapIncrement);
+  const captureTrace = useStudioStore((s) => s.captureTrace);
+  const clearCaptureTrace = useStudioStore((s) => s.clearCaptureTrace);
   const requestCameraPreset = useStudioStore((s) => s.requestCameraPreset);
   const loadModelFromText = useStudioStore((s) => s.loadModelFromText);
+  const loadCaptureTraceFromText = useStudioStore((s) => s.loadCaptureTraceFromText);
   const setStatusMessage = useStudioStore((s) => s.setStatusMessage);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const controller = new ViewportController(el);
-    return () => controller.dispose();
+    controllerRef.current = controller;
+    return () => {
+      controllerRef.current = null;
+      controller.dispose();
+    };
   }, []);
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
@@ -61,15 +76,17 @@ export function Viewport3D() {
     setIsDragOver(false);
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
-    if (!/\.(bbmodel|json)$/i.test(file.name)) {
-      setStatusMessage("Chỉ hỗ trợ kéo-thả tệp .bbmodel hoặc Minecraft .json");
-      return;
-    }
     try {
       const raw = await file.text();
-      loadModelFromText(file.name, raw);
+      if (/\.pfsim$/i.test(file.name)) {
+        loadCaptureTraceFromText(file.name, raw);
+      } else if (/\.(bbmodel|json)$/i.test(file.name)) {
+        loadModelFromText(file.name, raw);
+      } else {
+        setStatusMessage("Hỗ trợ kéo-thả .bbmodel, Minecraft .json hoặc bản ghi .pfsim");
+      }
     } catch (err) {
-      setStatusMessage(`Lỗi phân tích model "${file.name}": ${String(err)}`);
+      setStatusMessage(`Lỗi đọc tệp "${file.name}": ${String(err)}`);
     }
   };
 
@@ -82,6 +99,7 @@ export function Viewport3D() {
 
   const roundedTick = Math.round(currentTick);
   const seconds = (currentTick / MINECRAFT_TPS).toFixed(2);
+  const hitCount = Object.keys(dummyHitsById).length;
 
   return (
     <div
@@ -98,13 +116,15 @@ export function Viewport3D() {
             <Upload className="w-6 h-6" />
           </div>
           <div className="text-base font-semibold text-studio-text">
-            {t("viewport.dropTitle")}
+            Thả tệp .bbmodel / .pfsim vào đây
           </div>
-          <div className="text-xs text-studio-muted">{t("viewport.dropSubtitle")}</div>
+          <div className="text-xs text-studio-muted">
+            Nạp model Boss 3D hoặc phát lại bản ghi Live Capture (.pfsim) từ server thật
+          </div>
         </div>
       )}
 
-      {/* HUD góc trên trái: Camera + Gizmo W/E + Snap */}
+      {/* HUD góc trên trái: Camera + Gizmo W/E + Snap + Chụp PNG / Quay WebM */}
       <div className="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5">
         <div className="flex items-center gap-0.5 bg-slatebg-elevated/85 backdrop-blur-md border border-studio-border rounded-lg p-1 shadow-sm">
           <Compass className="w-3.5 h-3.5 text-studio-accent mx-1" />
@@ -126,7 +146,6 @@ export function Viewport3D() {
           </button>
         </div>
 
-        {/* Chế độ Gizmo W (Di chuyển) / E (Xoay góc 3D) */}
         <div className="flex items-center gap-0.5 bg-slatebg-elevated/85 backdrop-blur-md border border-studio-border rounded-lg p-1 shadow-sm">
           <button
             onClick={() => setGizmoMode("translate")}
@@ -154,7 +173,6 @@ export function Viewport3D() {
           </button>
         </div>
 
-        {/* Snap 3D */}
         <div className="flex items-center gap-0.5 bg-slatebg-elevated/85 backdrop-blur-md border border-studio-border rounded-lg p-1 shadow-sm">
           <Magnet className="w-3.5 h-3.5 text-studio-accent mx-1" />
           {SNAP_OPTIONS.map((val) => (
@@ -171,20 +189,55 @@ export function Viewport3D() {
             </button>
           ))}
         </div>
+
+        {/* Chụp ảnh PNG & Quay Showcase WebM 1-Click */}
+        <div className="flex items-center gap-0.5 bg-slatebg-elevated/85 backdrop-blur-md border border-studio-border rounded-lg p-1 shadow-sm">
+          <button
+            onClick={() => controllerRef.current?.captureScreenshotPng(activeSkillId)}
+            className="px-1.5 py-0.5 rounded text-[11px] text-studio-muted hover:text-studio-text hover:bg-slatebg-hover flex items-center gap-1"
+            title="Chụp ảnh PNG xem trước 3D"
+          >
+            <Camera className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() =>
+              controllerRef.current?.startShowcaseRecording((rec) => setIsRecording(rec))
+            }
+            className={`px-2 py-0.5 rounded text-[11px] font-medium flex items-center gap-1 transition-colors ${
+              isRecording
+                ? "bg-rose-500 text-white animate-pulse"
+                : "text-studio-muted hover:text-studio-text hover:bg-slatebg-hover"
+            }`}
+            title="Quay 1 vòng chiêu thức xuất file .webm 60 FPS"
+          >
+            <Video className="w-3.5 h-3.5" />
+            <span>{isRecording ? "REC..." : "WebM"}</span>
+          </button>
+        </div>
       </div>
 
-      {/* HUD góc trên phải: Telemetry + FPS + Trúng Dummy */}
-      <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 pointer-events-none">
+      {/* HUD góc trên phải: Replay .pfsim + Trúng Dummy + FPS */}
+      <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+        {captureTrace && (
+          <div className="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-300 backdrop-blur-md flex items-center gap-1.5 text-xs font-semibold">
+            <Radio className="w-3.5 h-3.5 animate-pulse" />
+            <span>Replay .pfsim ({captureTrace.frames.length}f)</span>
+            <button onClick={clearCaptureTrace} className="hover:text-white">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {dummyIsHit && (
-          <div className="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 backdrop-blur-md flex items-center gap-1.5 text-xs font-semibold shadow-sm animate-pulse">
+          <div className="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 backdrop-blur-md flex items-center gap-1.5 text-xs font-semibold shadow-sm animate-pulse pointer-events-none">
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>
-              {t("viewport.hitAlert")} • {activeDamage} DMG
+              {hitCount > 1 ? `TRÚNG ${hitCount} DUMMY` : t("viewport.hitAlert")} • {activeDamage} DMG
             </span>
           </div>
         )}
 
-        <div className="px-2.5 py-1 rounded-lg bg-slatebg-elevated/85 backdrop-blur-md border border-studio-border flex items-center gap-2 text-[11px] font-mono">
+        <div className="px-2.5 py-1 rounded-lg bg-slatebg-elevated/85 backdrop-blur-md border border-studio-border flex items-center gap-2 text-[11px] font-mono pointer-events-none">
           <Grid3x3 className="w-3.5 h-3.5 text-studio-accent" />
           <span className="text-studio-text font-semibold">T:{roundedTick}</span>
           <span className="text-studio-subtle">|</span>
@@ -197,7 +250,7 @@ export function Viewport3D() {
       </div>
 
       <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slatebg-elevated/80 backdrop-blur-md border border-studio-border text-[11px] text-studio-muted pointer-events-none whitespace-nowrap max-w-[96%] truncate">
-        W: Di chuyển • E: Xoay 3D • {t("viewport.controlsHint")}
+        Kéo-thả .bbmodel / .pfsim • W: Di chuyển • E: Xoay 3D • WebM: Quay Showcase 60 FPS
       </div>
     </div>
   );

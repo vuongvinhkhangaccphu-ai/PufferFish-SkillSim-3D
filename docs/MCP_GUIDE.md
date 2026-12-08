@@ -5,11 +5,11 @@
 ## 1. Biên dịch `pfsim-mcp.exe` trên Windows
 Mở PowerShell tại thư mục dự án:
 ```powershell
-cd D:\PufferFish-SkillSim-3D
+cd <path-to-PufferFish-SkillSim-3D>
 cargo build --release -p pfsim-mcp
 ```
 File thực thi nhẹ (~2–3 MB, 100% offline) sẽ được xuất tại:
-`D:\PufferFish-SkillSim-3D\target\release\pfsim-mcp.exe`
+`<path-to-PufferFish-SkillSim-3D>\target\release\pfsim-mcp.exe`
 
 ## 2. Cấu hình MCP cho AI Client
 Mở **Cài đặt** trong ứng dụng PufferFish SkillSim 3D → bấm **Copy Config**, hoặc dán cấu hình sau vào file cấu hình MCP của AI Client:
@@ -18,7 +18,7 @@ Mở **Cài đặt** trong ứng dụng PufferFish SkillSim 3D → bấm **Copy 
 {
   "mcpServers": {
     "pufferfish-skillsim-3d": {
-      "command": "D:\\PufferFish-SkillSim-3D\\target\\release\\pfsim-mcp.exe",
+      "command": "C:\\path\\to\\PufferFish-SkillSim-3D\\target\\release\\pfsim-mcp.exe",
       "args": ["--port", "47291"]
     }
   }
@@ -28,7 +28,7 @@ Mở **Cài đặt** trong ứng dụng PufferFish SkillSim 3D → bấm **Copy 
 ### Chế độ Headless (khi không mở cửa sổ 3D)
 Bạn có thể truyền thêm `--project` để AI sửa trực tiếp thư mục dự án mở trên đĩa:
 ```json
-"args": ["--port", "47291", "--project", "D:\\MyBossProject"]
+"args": ["--port", "47291", "--project", "C:\\path\\to\\MyBossProject"]
 ```
 
 ## 3. Danh sách 11 MCP Tools hỗ trợ

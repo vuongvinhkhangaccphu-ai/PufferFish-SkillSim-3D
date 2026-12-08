@@ -11,6 +11,8 @@ export function SettingsModal() {
   const setLanguage = useStudioStore((s) => s.setLanguage);
   const theme = useStudioStore((s) => s.theme);
   const setTheme = useStudioStore((s) => s.setTheme);
+  const accentPreset = useStudioStore((s) => s.accentPreset);
+  const setAccentPreset = useStudioStore((s) => s.setAccentPreset);
   const mcpBridgeActive = useStudioStore((s) => s.mcpBridgeActive);
   const mcpBridgePort = useStudioStore((s) => s.mcpBridgePort);
 
@@ -22,7 +24,7 @@ export function SettingsModal() {
     {
       mcpServers: {
         "pufferfish-skillsim-3d": {
-          command: "D:\\PufferFish-SkillSim-3D\\target\\release\\pfsim-mcp.exe",
+          command: "C:\\path\\to\\PufferFish-SkillSim-3D\\target\\release\\pfsim-mcp.exe",
           args: ["--port", String(mcpBridgePort)],
         },
       },
@@ -102,6 +104,30 @@ export function SettingsModal() {
               >
                 {t("settingsModal.light")}
               </button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="text-xs font-medium text-studio-text">Màu nhấn thương hiệu (Accent)</div>
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                { id: "purple", label: "Tím PufferFish", dot: "#8b5cf6" },
+                { id: "emerald", label: "Xanh Ngọc", dot: "#10b981" },
+                { id: "sky", label: "Xanh Lam", dot: "#0ea5e9" },
+              ] as const).map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setAccentPreset(item.id)}
+                  className={`h-8 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                    accentPreset === item.id
+                      ? "bg-studio-accent-soft border-studio-accent text-studio-accent"
+                      : "bg-slatebg-panel border-studio-border text-studio-muted hover:text-studio-text"
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.dot }} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
             </div>
           </div>
 
