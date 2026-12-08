@@ -9,7 +9,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/vuongvinhkhangaccphu-ai/PufferFish-SkillSim-3D/releases/latest">
+  <a href="https://github.com/vuongvinhkhangaccphu-ai/PufferFish-SkillSim-3D/releases/latest/download/PufferFish-SkillSim-3D-Setup.exe">
     <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80%20CHO%20WINDOWS%20(.EXE)-4ea96e?style=for-the-badge" alt="Tải về cho Windows (.exe)" />
   </a>
 </p>
