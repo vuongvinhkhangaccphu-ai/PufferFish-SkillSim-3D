@@ -1,4 +1,4 @@
-# PufferFish SkillSim 3D
+# PufferFish SkillSim 3D by khang0811
 
 App desktop dùng để dựng, xem trước 3D và canh timing kỹ năng boss Minecraft (MythicMobs, ModelEngine, BetterModel, ItemsAdder, Nexo, Datapack) theo chuẩn 20 TPS — đỡ cảnh vừa gõ YAML vừa reload server test mù.
 
